@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>影视仓 - 在线影视资源管理</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind 配置 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#165DFF',
+            secondary: '#FF7D00',
+            dark: '#1D2129',
+            'dark-light': '#272E3B',
+            'gray-light': '#F2F3F5',
+            'gray-medium': '#C9CDD4'
+          },
+          fontFamily: {
+            inter: ['Inter', 'sans-serif'],
+          },
+        },
+      }
+    }
+  </script>
+  
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .text-shadow {
+        text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+      }
+      .backdrop-blur {
+        backdrop-filter: blur(8px);
+      }
+      .scrollbar-hide {
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+      .scrollbar-hide::-webkit-scrollbar {
+        display: none;
+      }
+      .card-hover {
+        @apply transition-all duration-300 hover:shadow-lg hover:-translate-y-1;
+      }
+    }
+  </style>
+</head>
+
+<body class="font-inter bg-gray-50 text-dark antialiased">
+  <!-- 顶部导航栏 -->
+  <header id="navbar" class="fixed w-full top-0 z-50 transition-all duration-300 bg-white/90 backdrop-blur shadow-sm">
+    <div class="container mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center space-x-2">
+        <i class="fa fa-film text-primary text-2xl"></i>
+        <h1 class="text-xl font-bold text-primary">影视仓</h1>
+      </div>
+      
+      <div class="hidden md:flex items-center space-x-8">
+        <a href="#" class="font-medium text-primary border-b-2 border-primary px-1 py-5">首页</a>
+        <a href="#subscriptions" class="font-medium text-gray-600 hover:text-primary transition-colors px-1 py-5">订阅管理</a>
+        <a href="#categories" class="font-medium text-gray-600 hover:text-primary transition-colors px-1 py-5">分类浏览</a>
+        <a href="#history" class="font-medium text-gray-600 hover:text-primary transition-colors px-1 py-5">观看历史</a>
+      </div>
+      
+      <div class="flex items-center space-x-4">
+        <div class="relative hidden md:block">
+          <input type="text" placeholder="搜索影片..." class="pl-10 pr-4 py-2 rounded-full bg-gray-light focus:outline-none focus:ring-2 focus:ring-primary/30 w-48 lg:w-64 transition-all">
+          <i class="fa fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+        </div>
+        
+        <button id="theme-toggle" class="p-2 rounded-full hover:bg-gray-light transition-colors">
+          <i class="fa fa-moon-o text-gray-600"></i>
+        </button>
+        
+        <button id="mobile-menu-button" class="md:hidden p-2 rounded-full hover:bg-gray-light transition-colors">
+          <i class="fa fa-bars text-gray-600"></i>
+        </button>
+        
+        <div class="hidden md:block">
+          <img src="https://picsum.photos/id/64/200" alt="用户头像" class="w-8 h-8 rounded-full object-cover border-2 border-primary">
+        </div>
+      </div>
+    </div>
+    
+    <!-- 移动端菜单 -->
+    <div id="mobile-menu" class="md:hidden hidden bg-white border-t animate-fade-down">
+      <div class="container mx-auto px-4 py-3 flex flex-col space-y-3">
+        <a href="#" class="font-medium text-primary px-2 py-3 border-l-4 border-primary">首页</a>
+        <a href="#subscriptions" class="font-medium text-gray-600 hover:text-primary transition-colors px-2 py-3">订阅管理</a>
+        <a href="#categories" class="font-medium text-gray-600 hover:text-primary transition-colors px-2 py-3">分类浏览</a>
+        <a href="#history" class="font-medium text-gray-600 hover:text-primary transition-colors px-2 py-3">观看历史</a>
+        
+        <div class="relative py-2">
+          <input type="text" placeholder="搜索影片..." class="pl-10 pr-4 py-2 rounded-full bg-gray-light focus:outline-none focus:ring-2 focus:ring-primary/30 w-full transition-all">
+          <i class="fa fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主内容区 -->
+  <main class="pt-16">
+    <!-- 英雄区 -->
+    <section class="relative h-[60vh] min-h-[400px] overflow-hidden">
+      <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent z-10"></div>
+      <img src="https://picsum.photos/id/1050/1920/1080" alt="热门影视封面" class="absolute inset-0 w-full h-full object-cover">
+      
+      <div class="container mx-auto px-4 h-full flex items-end z-20 relative pb-16">
+        <div class="max-w-2xl">
+          <span class="inline-block px-3 py-1 bg-primary text-white text-sm font-medium rounded-full mb-4">热门推荐</span>
+          <h2 class="text-[clamp(1.5rem,5vw,3rem)] font-bold text-white text-shadow mb-4 leading-tight">星际探索：未知边界</h2>
+          <p class="text-gray-200 text-shadow mb-6 line-clamp-2 md:line-clamp-3">一场穿越星系的冒险，探索未知的宇宙奥秘，面对外星文明的挑战与机遇。</p>
+          
+          <div class="flex flex-wrap gap-4">
+            <button class="flex items-center gap-2 px-6 py-3 bg-primary hover:bg-primary/90 text-white font-medium rounded-full transition-all shadow-lg hover:shadow-primary/30">
+              <i class="fa fa-play"></i> 立即观看
+            </button>
+            <button class="flex items-center gap-2 px-6 py-3 bg-white/20 backdrop-blur hover:bg-white/30 text-white font-medium rounded-full transition-all border border-white/40">
+              <i class="fa fa-plus"></i> 加入收藏
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+    
+    <!-- 订阅管理区域 -->
+    <section id="subscriptions" class="py-16 bg-white">
+      <div class="container mx-auto px-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between mb-10">
+          <div>
+            <h2 class="text-[clamp(1.5rem,3vw,2.5rem)] font-bold mb-2">订阅管理</h2>
+            <p class="text-gray-500">管理您的影视仓订阅地址，获取最新影视资源</p>
+          </div>
+          
+          <button id="add-subscription-btn" class="mt-4 md:mt-0 flex items-center gap-2 px-6 py-3 bg-primary hover:bg-primary/90 text-white font-medium rounded-full transition-all shadow-md">
+            <i class="fa fa-plus"></i> 添加订阅
+          </button>
+        </div>
+        
+        <!-- 订阅列表 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <!-- 订阅项 1 -->
+          <div class="bg-gray-light rounded-xl p-6 card-hover">
+            <div class="flex justify-between items-start mb-4">
+              <div>
+                <h3 class="font-semibold text-lg">影视资源库</h3>
+                <p class="text-sm text-gray-500 mt-1">更新于 2小时前</p>
+              </div>
+              <div class="flex space-x-2">
+                <button class="p-2 rounded-full hover:bg-white transition-colors text-gray-600" title="编辑">
+                  <i class="fa fa-pencil"></i>
+                </button>
+                <button class="p-2 rounded-full hover:bg-white transition-colors text-gray-600" title="刷新">
+                  <i class="fa fa-refresh"></i>
+                </button>
+                <button class="p-2 rounded-full hover:bg-white transition-colors text-gray-600" title="删除">
+                  <i class="fa fa-trash"></i>
+                </button>
+              </div>
+            </div>
+            
+            <div class="text-sm bg-white/80 rounded-lg p-3 font-mono overflow-x-auto scrollbar-hide mb-4">
+              https://api.example.com/movies/subscribe/v1
+            </div>
+            
+            <div class="flex justify-between items-center text-sm">
+              <div class="flex items-center gap-1 text-green-600">
+                <i class="fa fa-check-circle"></i>
+                <span>连接正常</span>
+              </div>
+              <span class="text-gray-500">影片数: 1,243</span>
+            </div>
+          </div>
+          
+          <!-- 订阅项 2 -->
+          <div class="bg-gray-light rounded-xl p-6 card-hover">
+            <div class="flex justify-between items-start mb-4">
+              <div>
+                <h3 class="font-semibold text-lg">高清剧集站</h3>
+                <p class="text-sm text-gray-500 mt-1">更新于 1天前</p>
+              </div>
+              <div class="flex space-x-2">
+                <button class="p-2 rounded-full hover:bg-white transition-colors text-gray-600" title="编辑">
+                  <i class="fa fa-pencil"></i>
+                </button>
+                <button class="p-2 rounded-full hover:bg-white transition-colors text-gray-600" title="刷新">
+                  <i class="fa fa-refresh"></i>
+                </button>
+                <button class="p-2 rounded-full hover:bg-white transition-colors text-gray-600" title="删除">
+                  <i class="fa fa-trash"></i>
+                </button>
+              </div>
+            </div>
+            
+            <div class="text-sm bg-white/80 rounded-lg p-3 font-mono overflow-x-auto scrollbar-hide mb-4">
+              https://series.example.org/api/v2/feed
+            </div>
+            
+            <div class="flex justify-between items-center text-sm">
+              <div class="flex items-center gap-1 text-green-600">
+                <i class="fa fa-check-circle"></i>
+                <span>连接正常</span>
+              </div>
+              <span class="text-gray-500">影片数: 867</span>
+            </div>
+          </div>
+          
+          <!-- 订阅项 3 -->
+          <div class="bg-gray-light rounded-xl p-6 card-hover">
+            <div class="flex justify-between items-start mb-4">
+              <div>
+                <h3 class="font-semibold text-lg">经典老片库</h3>
+                <p class="text-sm text-gray-500 mt-1">更新于 3天前</p>
+              </div>
+              <div class="flex space-x-2">
+                <button class="p-2 rounded-full hover:bg-white transition-colors text-gray-600" title="编辑">
+                  <i class="fa fa-pencil"></i>
+                </button>
+                <button class="p-2 rounded-full hover:bg-white transition-colors text-gray-600" title="刷新">
+                  <i class="fa fa-refresh"></i>
+                </button>
+                <button class="p-2 rounded-full hover:bg-white transition-colors text-gray-600" title="删除">
+                  <i class="fa fa-trash"></i>
+                </button>
+              </div>
+            </div>
+            
+            <div class="text-sm bg-white/80 rounded-lg p-3 font-mono overflow-x-auto scrollbar-hide mb-4">
+              https://classic-films.archive.org/feed
+            </div>
+            
+            <div class="flex justify-between items-center text-sm">
+              <div class="flex items-center gap-1 text-red-500">
+                <i class="fa fa-exclamation-circle"></i>
+                <span>连接失败</span>
+              </div>
+              <span class="text-gray-500">影片数: 未知</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    
+    <!-- 分类浏览区域 -->
+    <section id="categories" class="py-16 bg-gray-50">
+      <div class="container mx-auto px-4">
+        <h2 class="text-[clamp(1.5rem,3vw,2.5rem)] font-bold mb-2">分类浏览</h2>
+        <p class="text-gray-500 mb-10">从您的订阅中发现精彩内容</p>
+        
+        <!-- 分类标签 -->
+        <div class="flex flex-wrap gap-3 mb-10">
+          <button class="px-5 py-2 bg-primary text-white rounded-full text-sm font-medium">全部</button>
+          <button class="px-5 py-2 bg-white hover:bg-gray-100 text-gray-700 rounded-full text-sm font-medium transition-colors">电影</button>
+          <button class="px-5 py-2 bg-white hover:bg-gray-100 text-gray-700 rounded-full text-sm font-medium transition-colors">电视剧</button>
+          <button class="px-5 py-2 bg-white hover:bg-gray-100 text-gray-700 rounded-full text-sm font-medium transition-colors">综艺</button>
+          <button class="px-5 py-2 bg-white hover:bg-gray-100 text-gray-700 rounded-full text-sm font-medium transition-colors">动漫</button>
+          <button class="px-5 py-2 bg-white hover:bg-gray-100 text-gray-700 rounded-full text-sm font-medium transition-colors">纪录片</button>
+          <button class="px-5 py-2 bg-white hover:bg-gray-100 text-gray-700 rounded-full text-sm font-medium transition-colors">动作</button>
+          <button class="px-5 py-2 bg-white hover:bg-gray-100 text-gray-700 rounded-full text-sm font-medium transition-colors">科幻</button>
+          <button class="px-5 py-2 bg-white hover:bg-gray-100 text-gray-700 rounded-full text-sm font-medium transition-colors">喜剧</button>
+          <button class="px-5 py-2 bg-white hover:bg-gray-100 text-gray-700 rounded-full text-sm font-medium transition-colors">爱情</button>
+        </div>
+        
+        <!-- 热门电影 -->
+        <div class="mb-16">
+          <div class="flex justify-between items-center mb-6">
+            <h3 class="text-xl font-bold">热门电影</h3>
+            <a href="#" class="text-primary hover:text-primary/80 font-medium flex items-center gap-1">
+              查看全部 <i class="fa fa-angle-right"></i>
+            </a>
+          </div>
+          
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5">
+            <!-- 电影项 1 -->
+            <div class="card-hover">
+              <div class="relative rounded-lg overflow-hidden mb-3">
+                <img src="https://picsum.photos/id/1025/300/450" alt="电影封面：荒野求生" class="w-full aspect-[2/3] object-cover">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 hover:opacity-100 transition-opacity flex items-end">
+                  <div class="p-3 w-full">
+                    <button class="w-full bg-primary hover:bg-primary/90 text-white py-2 rounded-lg transition-colors font-medium">
+                      立即观看
+                    </button>
+                  </div>
+                </div>
+                <span class="absolute top-2 right-2 bg-secondary text-white text-xs px-2 py-1 rounded">9.2分</span>
+              </div>
+              <h4 class="font-medium line-clamp-1">荒野求生</h4>
+              <p class="text-sm text-gray-500">2023 • 动作 • 冒险</p>
+            </div>
+            
+            <!-- 电影项 2-6 -->
+            <div class="card-hover">
+              <div class="relative rounded-lg overflow-hidden mb-3">
+                <img src="https://picsum.photos/id/1074/300/450" alt="电影封面：海洋奇缘" class="w-full aspect-[2/3] object-cover">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 hover:opacity-100 transition-opacity flex items-end">
+                  <div class="p-3 w-full">
+                    <button class="w-full bg-primary hover:bg-primary/90 text-white py-2 rounded-lg transition-colors font-medium">
+                      立即观看
+                    </button>
+                  </div>
+                </div>
+                <span class="absolute top-2 right-2 bg-secondary text-white text-xs px-2 py-1 rounded">8.7分</span>
+              </div>
+              <h4 class="font-medium line-clamp-1">海洋奇缘</h4>
+              <p class="text-sm text-gray-500">2023 • 动画 • 奇幻</p>
+            </div>
+            
+            <div class="card-hover">
+              <div class="relative rounded-lg overflow-hidden mb-3">
+                <img src="https://picsum.photos/id/1035/300/450" alt="电影封面：雪山救援" class="w-full aspect-[2/3] object-cover">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 hover:opacity-100 transition-opacity flex items-end">
+                  <div class="p-3 w-full">
+                    <button class="w-full bg-primary hover:bg-primary/90 text-white py-2 rounded-lg transition-colors font-medium">
+                      立即观看
+                    </button>
+                  </div>
+                </div>
+                <span class="absolute top-2 right-2 bg-secondary text-white text-xs px-2 py-1 rounded">8.5分</span>
+              </div>
+              <h4 class="font-medium line-clamp-1">雪山救援</h4>
+              <p class="text-sm text-gray-500">2023 • 剧情 • 冒险</p>
+            </div>
+            
+            <div class="card-hover">
+              <div class="relative rounded-lg overflow-hidden mb-3">
+                <img src="https://picsum.photos/id/1062/300/450" alt="电影封面：城市猎人" class="w-full aspect-[2/3] object-cover">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 hover:opacity-100 transition-opacity flex items-end">
+                  <div class="p-3 w-full">
+                    <button class="w-full bg-primary hover:bg-primary/90 text-white py-2 rounded-lg transition-colors font-medium">
+                      立即观看
+                    </button>
+                  </div>
+                </div>
+                <span class="absolute top-2 right-2 bg-secondary text-white text-xs px-2 py-1 rounded">8.9分</span>
+              </div>
+              <h4 class="font-medium line-clamp-1">城市猎人</h4>
+              <p class="text-sm text-gray-500">2023 • 喜剧 • 动作</p>
+            </div>
+            
+            <div class="card-hover">
+              <div class="relative rounded-lg overflow-hidden mb-3">
+                <img src="https://picsum.photos/id/1059/300/450" alt="电影封面：太空漫游" class="w-full aspect-[2/3] object-cover">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 hover:opacity-100 transition-opacity flex items-end">
+                  <div class="p-3 w-full">
+                    <button class="w-full bg-primary hover:bg-primary/90 text-white py-2 rounded-lg transition-colors font-medium">
+                      立即观看
+                    </button>
+                  </div>
+                </div>
+                <span class="absolute top-2 right-2 bg-secondary text-white text-xs px-2 py-1 rounded">9.1分</span>
+              </div>
+              <h4 class="font-medium line-clamp-1">太空漫游</h4>
+              <p class="text-sm text-gray-500">2023 • 科幻 • 冒险</p>
+            </div>
+            
+            <div class="card-hover">
+              <div class="relative rounded-lg overflow-hidden mb-3">
+                <img src="https://picsum.photos/id/1068/300/450" alt="电影封面：森林奇缘" class="w-full aspect-[2/3] object-cover">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 hover:opacity-100 transition-opacity flex items-end">
+                  <div class="p-3 w-full">
+                    <button class="w-full bg-primary hover:bg-primary/90 text-white py-2 rounded-lg transition-colors font-medium">
+                      立即观看
+                    </button>
+                  </div>
+                </div>
+                <span class="absolute top-2 right-2 bg-secondary text-white text-xs px-2 py-1 rounded">8.3分</span>
+              </div>
+              <h4 class="font-medium line-clamp-1">森林奇缘</h4>
+              <p class="text-sm text-gray-500">2023 • 奇幻 • 冒险</p>
+            </div>
+          </div>
+        </div>
+        
+        <!-- 热门剧集 -->
+        <div>
+          <div class="flex justify-between items-center mb-6">
+            <h3 class="text-xl font-bold">热门剧集</h3>
+            <a href="#" class="text-primary hover:text-primary/80 font-medium flex items-center gap-1">
+              查看全部 <i class="fa fa-angle-right"></i>
+            </a>
+          </div>
+          
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5">
+            <!-- 剧集项 1-6 -->
+            <div class="card-hover">
+              <div class="relative rounded-lg overflow-hidden mb-3">
+                <img src="https://picsum.photos/id/1071/300/450" alt="剧集封面：都市风云" class="w-full aspect-[2/3] object-cover">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 hover:opacity-100 transition-opacity flex items-end">
+                  <div class="p-3 w-full">
+                    <button class="w-full bg-primary hover:bg-primary/90 text-white py-2 rounded-lg transition-colors font-medium">
+                      立即观看
+                    </button>
+                  </div>
+                </div>
+                <span class="absolute top-2 left-2 bg-red-500 text-white text-xs px-2 py-1 rounded">更新至24集</span>
+              </div>
+              <h4 class="font-medium line-clamp-1">都市风云</h4>
+              <p class="text-sm text-gray-500">2023 • 剧情 • 都市</p>
+            </div>
+            
+            <div class="card-hover">
+              <div class="relative rounded-lg overflow-hidden mb-3">
+                <img src="https://picsum.photos/id/1072/300/450" alt="剧集封面：深海探秘" class="w-full aspect-[2/3] object-cover">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 hover:opacity-100 transition-opacity flex items-end">
+                  <div class="p-3 w-full">
+                    <button class="w-full bg-primary hover:bg-primary/90 text-white py-2 rounded-lg transition-colors font-medium">
+                      立即观看
+                    </button>
+                  </div>
+                </div>
+                <span class="absolute top-2 left-2 bg-red-500 text-white text-xs px-2 py-1 rounded">更新至16集</span>
+              </div>
+              <h4 class="font-medium line-clamp-1">深海探秘</h4>
+              <p class="text-sm text-gray-500">2023 • 科幻 • 悬疑</p>
+            </div>
+            
+            <div class="card-hover">
+              <div class="relative rounded-lg overflow-hidden mb-3">
+                <img src="https://picsum.photos/id/1073/300/450" alt="剧集封面：古代王朝" class="w-full aspect-[2/3] object-cover">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 hover:opacity-100 transition-opacity flex items-end">
+                  <div class="p-3 w-full">
+                    <button class="w-full bg-primary hover:bg-primary/90 text-white py-2 rounded-lg transition-colors font-medium">
+                      立即观看
+                    </button>
+                  </div>
+                </div>
+                <span class="absolute top-2 left-2 bg-green-500 text-white text-xs px-2 py-1 rounded">全40集</span>
+              </div>
+              <h4 class="font-medium line-clamp-1">古代王朝</h4>
+              <p class="text-sm text-gray-500">2023 • 历史 • 剧情</p>
+            </div>
+            
+            <div class="card-hover">
+              <div class="relative rounded-lg overflow-hidden mb-3">
+                <img src="https://picsum.photos/id/1074/300/450" alt="剧集封面：校园时光" class="w-full aspect-[2/3] object-cover">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 hover:opacity-100 transition-opacity flex items-end">
+                  <div class="p-3 w-full">
+                    <button class="w-full bg-primary hover:bg-primary/90 text-white py-2 rounded-lg transition-colors font-medium">
+                      立即观看
+                    </button>
+                  </div>
+                </div>
+                <span class="absolute top-2 left-2 bg-red-500 text-white text-xs px-2 py-1 rounded">更新至12集</span>
+              </div>
+              <h4 class="font-medium line-clamp-1">校园时光</h4>
+              <p class="text-sm text-gray-500">2023 • 青春 • 喜剧</p>
+            </div>
+            
+            <div class="card-hover">
+              <div class="relative rounded-lg overflow-hidden mb-3">
+                <img src="https://picsum.photos/id/1075/300/450" alt="剧集封面：战地英雄" class="w-full aspect-[2/3] object-cover">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 hover:opacity-100 transition-opacity flex items-end">
+                  <div class="p-3 w-full">
+                    <button class="w-full bg-primary hover:bg-primary/90 text-white py-2 rounded-lg transition-colors font-medium">
+                      立即观看
+                    </button>
+                  </div>
+                </div>
+                <span class="absolute top-2 left-2 bg-green-500 text-white text-xs px-2 py-1 rounded">全26集</span>
+              </div>
+              <h4 class="font-medium line-clamp-1">战地英雄</h4>
+              <p class="text-sm text-gray-500">2023 • 战争 • 动作</p>
+            </div>
+            
+            <div class="card-hover">
+              <div class="relative rounded-lg overflow-hidden mb-3">
+                <img src="https://picsum.photos/id/1076/300/450" alt="剧集封面：科学实验室" class="w-full aspect-[2/3] object-cover">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 hover:opacity-100 transition-opacity flex items-end">
+                  <div class="p-3 w-full">
+                    <button class="w-full bg-primary hover:bg-primary/90 text-white py-2 rounded-lg transition-colors font-medium">
+                      立即观看
+                    </button>
+                  </div>
+                </div>
+                <span class="absolute top-2 left-2 bg-red-500 text-white text-xs px-2 py-1 rounded">更新至8集</span>
+              </div>
+              <h4 class="font-medium line-clamp-1">科学实验室</h4>
+              <p class="text-sm text-gray-500">2023 • 纪录片 • 科普</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    
+    <!-- 观看历史 -->
+    <section id="history" class="py-16 bg-white">
+      <div class="container mx-auto px-4">
+        <h2 class="text-[clamp(1.5rem,3vw,2.5rem)] font-bold mb-2">观看历史</h2>
+        <p class="text-gray-500 mb-10">继续观看您上次未完成的内容</p>
+        
+        <div class="space-y-6">
+          <!-- 历史项 1 -->
+          <div class="flex flex-col md:flex-row gap-4 bg-gray-light rounded-xl overflow-hidden card-hover">
+            <div class="relative md:w-64 h-40 md:h-auto flex-shrink-0">
+              <img src="https://picsum.photos/id/1077/400/225" alt="历史记录：星际旅行" class="w-full h-full object-cover">
+              <div class="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-2 py-1 rounded">
+                42:15 / 1:58:30
+              </div>
+              <div class="absolute bottom-0 left-0 right-0 h-1 bg-black/30">
+                <div class="h-full bg-primary" style="width: 36%"></div>
+              </div>
+            </div>
+            
+            <div class="p-4 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center gap-2 mb-2">
+                  <span class="px-2 py-1 bg-primary/10 text-primary text-xs rounded">电影</span>
+                  <span class="text-gray-500 text-sm">昨天 20:30</span>
+                </div>
+                <h3 class="font-semibold text-lg mb-2">星际旅行：无限边疆</h3>
+                <p class="text-gray-600 text-sm mb-4 line-clamp-2">在遥远的未来，人类探索宇宙的边界，遇到了未知的外星文明和宇宙奇观...</p>
+              </div>
+              
+              <div class="flex items-center gap-4">
+                <button class="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary/90 text-white font-medium rounded-lg transition-all">
+                  <i class="fa fa-play"></i> 继续观看
+                </button>
+                <button class="text-gray-500 hover:text-gray-700 transition-colors">
+                  <i class="fa fa-trash"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+          
+          <!-- 历史项 2 -->
+          <div class="flex flex-col md:flex-row gap-4 bg-gray-light rounded-xl overflow-hidden card-hover">
+            <div class="relative md:w-64 h-40 md:h-auto flex-shrink-0">
+              <img src="https://picsum.photos/id/1078/400/225" alt="历史记录：城市侦探" class="w-full h-full object-cover">
+              <div class="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-2 py-1 rounded">
+                35:20 / 52:10
+              </div>
+              <div class="absolute bottom-0 left-0 right-0 h-1 bg-black/30">
+                <div class="h-full bg-primary" style="width: 68%"></div>
+              </div>
+            </div>
+            
+            <div class="p-4 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center gap-2 mb-2">
+                  <span class="px-2 py-1 bg-primary/10 text-primary text-xs rounded">电视剧</span>
+                  <span class="text-gray-500 text-sm">昨天 15:45</span>
+                  <span class="px-2 py-1 bg-gray-200 text-gray-600 text-xs rounded">第5集</span>
+                </div>
+                <h3 class="font-semibold text-lg mb-2">城市侦探 第二季</h3>
+                <p class="text-gray-600 text-sm mb-4 line-clamp-2">私家侦探马克接手了一桩离奇的失踪案，随着调查深入，他发现这背后隐藏着一个巨大的阴谋...</p>
+              </div>
+              
+              <div class="flex items-center gap-4">
+                <button class="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary/90 text-white font-medium rounded-lg transition-all">
+                  <i class="fa fa-play"></i> 继续观看
+                </button>
+                <button class="text-gray-500 hover:text-gray-700 transition-colors">
+                  <i class="fa fa-trash"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+          
+          <!-- 历史项 3 -->
+          <div class="flex flex-col md:flex-row gap-4 bg-gray-light rounded-xl overflow-hidden card-hover">
+            <div class="relative md:w-64 h-40 md:h-auto flex-shrink-0">
+              <img src="https://picsum.photos/id/1079/400/225" alt="历史记录：自然奇观" class="w-full h-full object-cover">
+              <div class="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-2 py-1 rounded">
+                18:10 / 55:30
+              </div>
+              <div class="absolute bottom-0 left-0 right-0 h-1 bg-black/30">
+                <div class="h-full bg-primary" style="width: 33%"></div>
+              </div>
+            </div>
+            
+            <div class="p-4 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center gap-2 mb-2">
+                  <span class="px-2 py-1 bg-primary/10 text-primary text-xs rounded">纪录片</span>
+                  <span class="text-gray-500 text-sm">3天前</span>
+                </div>
+                <h3 class="font-semibold text-lg mb-2">自然奇观：地球的奥秘</h3>
+                <p class="text-gray-600 text-sm mb-4 line-clamp-2">探索地球上最神奇的自然景观，从壮丽的瀑布到神秘的洞穴，揭示大自然的鬼斧神工...</p>
+              </div>
+              
+              <div class="flex items-center gap-4">
+                <button class="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary/90 text-white font-medium rounded-lg transition-all">
+                  <i class="fa fa-play"></i> 继续观看
+                </button>
+                <button class="text-gray-500 hover:text-gray-700 transition-colors">
+                  <i class="fa fa-trash"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="mt-8 text-center">
+          <button class="px-6 py-3 border border-gray-300 hover:bg-gray-50 text-gray-700 font-medium rounded-full transition-colors">
+            查看更多历史记录
+          </button>
+        </div>
+      </div>
+    </section>
+    
+    <!-- 统计信息 -->
+    <section class="py-16 bg-primary/5">
+      <div class="container mx-auto px-4">
+        <h2 class="text-[clamp(1.5rem,3vw,2.5rem)] font-bold mb-2 text-center">使用统计</h2>
+        <p class="text-gray-500 mb-10 text-center">您的影视仓使用情况概览</p>
+        
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- 统计卡片 -->
+          <div class="bg-white rounded-xl p-6 shadow-sm">
+            <h3 class="text-lg font-semibold mb-4">本月观看时长</h3>
+            <div class="h-64">
+              <canvas id="watchTimeChart"></canvas>
+            </div>
+          </div>
+          
+          <div class="bg-white rounded-xl p-6 shadow-sm">
+            <h3 class="text-lg font-semibold mb-4">内容类型分布</h3>
+            <div class="h-64">
+              <canvas id="contentTypeChart"></canvas>
+            </div>
+          </div>
+          
+          <div class="bg-white rounded-xl p-6 shadow-sm">
+            <h3 class="text-lg font-semibold mb-4">订阅资源统计</h3>
+            <div class="space-y-4">
+              <div>
+                <div class="flex justify-between mb-1">
+                  <span class="text-sm font-medium">影视资源库</span>
+                  <span class="text-sm text-gray-500">1,243 部</span>
+                </div>
+                <div class="h-2 bg-gray-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-primary rounded-full" style="width: 75%"></div>
+                </div>
+              </div>
+              
+              <div>
+                <div class="flex justify-between mb-1">
+                  <span class="text-sm font-medium">高清剧集站</span>
+                  <span class="text-sm text-gray-500">867 部</span>
+                </div>
+                <div class="h-2 bg-gray-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-primary rounded-full" style="width: 52%"></div>
+                </div>
+              </div>
+              
+              <div>
+                <div class="flex justify-between mb-1">
+                  <span class="text-sm font-medium">经典老片库</span>
+                  <span class="text-sm text-gray-500">未知</span>
+                </div>
+                <div class="h-2 bg-gray-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-gray-300 rounded-full" style="width: 0%"></div>
+                </div>
+              </div>
+              
+              <div class="pt-4 mt-4 border-t border-gray-100">
+                <div class="flex justify-between items-center">
+                  <div>
+                    <p class="text-gray-500 text-sm">总影片数</p>
+                    <p class="text-2xl font-bold mt-1">2,110</p>
+                  </div>
+                  
+                  <div>
+                    <p class="text-gray-500 text-sm">本月新增</p>
+                    <p class="text-xl font-bold mt-1 text-green-500">+124</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  
+  <!-- 页脚 -->
+  <footer class="bg-dark text-white py-12">
+    <div class="container mx-auto px-4">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+        <div>
+          <div class="flex items-center space-x-2 mb-4">
+            <i class="fa fa-film text-primary text-2xl"></i>
+            <h3 class="text-xl font-bold">影视仓</h3>
+          </div>
+          <p class="text-gray-400 mb-4">一站式影视资源管理平台，聚合您的所有影视订阅，轻松发现和观看精彩内容。</p>
+          <div class="flex space-x-4">
+            <a href="#" class="text-gray-400 hover:text-white transition-colors">
+              <i class="fa fa-github text-xl"></i>
+            </a>
+            <a href="#" class="text-gray-400 hover:text-white transition-colors">
+              <i class="fa fa-twitter text-xl"></i>
+            </a>
+            <a href="#" class="text-gray-400 hover:text-white transition-colors">
+              <i class="fa fa-envelope text-xl"></i>
+            </a>
+          </div>
+        </div>
+        
+        <div>
+          <h4 class="text-lg font-semibold mb-4">快速链接</h4>
+          <ul class="space-y-2">
+            <li><a href="#" class="text-gray-400 hover:text-white transition-colors">首页</a></li>
+            <li><a href="#subscriptions" class="text-gray-400 hover:text-white transition-colors">订阅管理</a></li>
+            <li><a href="#categories" class="text-gray-400 hover:text-white transition-colors">分类浏览</a></li>
+            <li><a href="#history" class="text-gray-400 hover:text-white transition-colors">观看历史</a></li>
+          </ul>
+        </div>
+        
+        <div>
+          <h4 class="text-lg font-semibold mb-4">帮助支持</h4>
+          <ul class="space-y-2">
+            <li><a href="#" class="text-gray-400 hover:text-white transition-colors">使用指南</a></li>
+            <li><a href="#" class="text-gray-400 hover:text-white transition-colors">常见问题</a></li>
+            <li><a href="#" class="text-gray-400 hover:text-white transition-colors">订阅格式</a></li>
+            <li><a href="#" class="text-gray-400 hover:text-white transition-colors">联系我们</a></li>
+          </ul>
+        </div>
+        
+        <div>
+          <h4 class="text-lg font-semibold mb-4">法律信息</h4>
+          <ul class="space-y-2">
+            <li><a href="#" class="text-gray-400 hover:text-white transition-colors">隐私政策</a></li>
+            <li><a href="#" class="text-gray-400 hover:text-white transition-colors">使用条款</a></li>
+            <li><a href="#" class="text-gray-400 hover:text-white transition-colors">免责声明</a></li>
+            <li><a href="#" class="text-gray-400 hover:text-white transition-colors">版权信息</a></li>
+          </ul>
+        </div>
+      </div>
+      
+      <div class="border-t border-gray-800 mt-10 pt-6 text-center text-gray-500 text-sm">
+        <p>© 2023 影视仓 Web 版. 所有权利保留.</p>
+        <p class="mt-1">本应用仅用于管理影视订阅地址，不存储任何影视内容。</p>
+      </div>
+    </div>
+  </footer>
+  
+  <!-- 添加订阅弹窗 -->
+  <div id="subscription-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden">
+    <div class="bg-white rounded-xl w-full max-w-md mx-4 transform transition-all scale-95 opacity-0" id="modal-content">
+      <div class="p-6 border-b border-gray-100">
+        <div class="flex justify-between items-center">
+          <h3 class="text-xl font-bold">添加订阅地址</h3>
+          <button id="close-modal" class="text-gray-500 hover:text-gray-700">
+            <i class="fa fa-times text-xl"></i>
+          </button>
+        </div>
+      </div>
+      
+      <div class="p-6">
+        <form id="subscription-form">
+          <div class="mb-4">
+            <label for="subscription-name" class="block text-sm font-medium text-gray-700 mb-1">订阅名称</label>
+            <input type="text" id="subscription-name" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary" placeholder="例如：我的影视库" required>
+          </div>
+          
+          <div class="mb-6">
+            <label for="subscription-url" class="block text-sm font-medium text-gray-700 mb-1">订阅地址</label>
+            <input type="url" id="subscription-url" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary" placeholder="https://example.com/feed" required>
+            <p class="mt-1 text-xs text-gray-500">支持标准的影视仓订阅格式</p>
+          </div>
+          
+          <div class="flex gap-3">
+            <button type="button" id="cancel-subscription" class="flex-1 px-4 py-3 border border-gray-300 hover:bg-gray-50 text-gray-700 font-medium rounded-lg transition-colors">
+              取消
+            </button>
+            <button type="submit" class="flex-1 px-4 py-3 bg-primary hover:bg-primary/90 text-white font-medium rounded-lg transition-colors">
+              添加订阅
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  
+  <!-- JavaScript -->
+  <script>
+    // 导航栏滚动效果
+    window.addEventListener('scroll', function() {
+      const navbar = document.getElementById('navbar');
+      if (window.scrollY > 50) {
+        navbar.classList.add('py-2', 'shadow');
+        navbar.classList.remove('py-3');
+      } else {
+        navbar.classList.add('py-3');
+        navbar.classList.remove('py-2', 'shadow');
+      }
+    });
+    
+    // 移动端菜单切换
+    const mobileMenuButton = document.getElementById('mobile-menu-button');
+    const mobileMenu = document.getElementById('mobile-menu');
+    
+    mobileMenuButton.addEventListener('click', function() {
+      mobileMenu.classList.toggle('hidden');
+    });
+    
+    // 订阅弹窗
+    const addSubscriptionBtn = document.getElementById('add-subscription-btn');
+    const subscriptionModal = document.getElementById('subscription-modal');
+    const modalContent = document.getElementById('modal-content');
+    const closeModal = document.getElementById('close-modal');
+    const cancelSubscription = document.getElementById('cancel-subscription');
+    const subscriptionForm = document.getElementById('subscription-form');
+    
+    function openModal() {
+      subscriptionModal.classList.remove('hidden');
+      setTimeout(() => {
+        modalContent.classList.remove('scale-95', 'opacity-0');
+        modalContent.classList.add('scale-100', 'opacity-100');
+      }, 10);
+    }
+    
+    function closeModalFunc() {
+      modalContent.classList.remove('scale-100', 'opacity-100');
+      modalContent.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => {
+        subscriptionModal.classList.add('hidden');
+      }, 300);
+    }
+    
+    addSubscriptionBtn.addEventListener('click', openModal);
+    closeModal.addEventListener('click', closeModalFunc);
+    cancelSubscription.addEventListener('click', closeModalFunc);
+    
+    subscriptionModal.addEventListener('click', function(e) {
+      if (e.target === subscriptionModal) {
+        closeModalFunc();
+      }
+    });
+    
+    subscriptionForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+      
+      const name = document.getElementById('subscription-name').value;
+      const url = document.getElementById('subscription-url').value;
+      
+      // 这里可以添加订阅地址的处理逻辑
+      console.log('添加订阅:', { name, url });
+      
+      // 显示成功消息并关闭弹窗
+      alert('订阅添加成功！');
+      closeModalFunc();
+      subscriptionForm.reset();
+    });
+    
+    // 图表初始化
+    window.addEventListener('load', function() {
+      // 观看时长图表
+      const watchTimeCtx = document.getElementById('watchTimeChart').getContext('2d');
+      new Chart(watchTimeCtx, {
+        type: 'line',
+        data: {
+          labels: ['1日', '5日', '10日', '15日', '20日', '25日', '今天'],
+          datasets: [{
+            label: '观看时长（小时）',
+            data: [2.5, 1.8, 3.2, 2.1, 4.5, 3.8, 2.2],
+            backgroundColor: 'rgba(22, 93, 255, 0.1)',
+            borderColor: '#165DFF',
+            borderWidth: 2,
+            tension: 0.4,
+            fill: true
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: false
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: {
+                color: 'rgba(0, 0, 0, 0.05)'
+              }
+            },
+            x: {
+              grid: {
+                display: false
+              }
+            }
+          }
+        }
+      });
+      
+      // 内容类型分布图表
+      const contentTypeCtx = document.getElementById('contentTypeChart').getContext('2d');
+      new Chart(contentTypeCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['电影', '电视剧', '综艺', '动漫', '纪录片'],
+          datasets: [{
+            data: [45, 30, 10, 8, 7],
+            backgroundColor: [
+              '#165DFF',
+              '#36CFC9',
+              '#FF7D00',
+              '#722ED1',
+              '#F53F3F'
+            ],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                padding: 20,
+                boxWidth: 12
+              }
+            }
+          },
+          cutout: '65%'
+        }
+      });
+    });
+    
+    // 平滑滚动
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+      anchor.addEventListener('click', function(e) {
+        e.preventDefault();
+        
+        const targetId = this.getAttribute('href');
+        if (targetId === '#') return;
+        
+        const targetElement = document.querySelector(targetId);
+        if (targetElement) {
+          window.scrollTo({
+            top: targetElement.offsetTop - 80,
+            behavior: 'smooth'
+          });
+          
+          // 关闭移动端菜单
+          if (!mobileMenu.classList.contains('hidden')) {
+            mobileMenu.classList.add('hidden');
+          }
+        }
+      });
+    });
+  </script>
+</body>
+</html>
